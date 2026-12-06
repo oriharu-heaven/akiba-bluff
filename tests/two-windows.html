@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <title>アキバ・パス！ 2画面テスト</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; }
+    .wrap { display: flex; height: 100%; gap: 4px; }
+    iframe { flex: 1; border: 0; height: 100%; }
+  </style>
+</head>
+<body>
+  <!-- 1つのブラウザで2人分の画面を並べて、ひとりで対戦を試すためのページ -->
+  <div class="wrap">
+    <iframe src="../index.html" title="プレイヤー1"></iframe>
+    <iframe src="../index.html" title="プレイヤー2"></iframe>
+  </div>
+</body>
+</html>
