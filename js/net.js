@@ -146,14 +146,16 @@ export class HostSession {
 }
 
 export class GuestSession {
-  constructor(Peer, peerOpts, { code, name, token, onState, onError, onClosed }) {
+  constructor(Peer, peerOpts, { code, name, token, onState, onError, onClosed, onStage }) {
     this.code = normalizeCode(code);
+    this.onStage = onStage || (() => {});
     this.name = name;
     this.token = token;
     this.onState = onState || (() => {});
     this.onError = onError || (() => {});
     this.onClosed = onClosed || (() => {});
     this.fatal = false;
+    this.onStage("仲介サーバーに接続中…");
     this.peer = new Peer(peerOpts);
     this.peer.on("open", () => this.connect());
     this.peer.on("error", (err) => {
@@ -167,9 +169,20 @@ export class GuestSession {
   }
 
   connect() {
+    this.onStage("部屋に接続中…");
     const conn = this.peer.connect(ROOM_PREFIX + this.code, { reliable: true, serialization: "json" });
     this.conn = conn;
-    conn.on("open", () => conn.send({ t: "hello", name: this.name, token: this.token }));
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => {
+      if (this.conn === conn && !conn.open && !this.fatal) {
+        this.onError("部屋につながりません。部屋をつくった人と回線（Wi-Fi・モバイル回線）を変えて試すと、つながることがあります");
+      }
+    }, 20000);
+    conn.on("open", () => {
+      clearTimeout(this.timer);
+      this.onStage("参加中");
+      conn.send({ t: "hello", name: this.name, token: this.token });
+    });
     conn.on("data", (msg) => {
       if (!msg || typeof msg !== "object") return;
       if (msg.t === "state") this.onState(msg);

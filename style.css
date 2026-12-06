@@ -153,3 +153,5 @@ dialog li { margin: 6px 0; }
   .card .cnote { display: none; }
   .code { font-size: 34px; }
 }
+
+.center-text { text-align: center; }

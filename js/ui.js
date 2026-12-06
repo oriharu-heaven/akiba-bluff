@@ -64,8 +64,9 @@ function start(mode) {
     isHost = false;
     session = new GuestSession(window.Peer, peerOpts, {
       code, name, token: store.token(code),
+      onStage: (m) => { $("joinStage").textContent = m === "参加中" ? "" : m; },
       onState: (s) => { setBusy(false); render(s); },
-      onError: (m) => { setBusy(false); toast(m); },
+      onError: (m) => { setBusy(false); $("joinStage").textContent = ""; toast(m); },
       onClosed: (fatal) => {
         if (fatal) return;
         toast("部屋との接続が切れました", { label: "再接続", fn: () => session.reconnect() });
