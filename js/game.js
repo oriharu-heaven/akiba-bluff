@@ -1,5 +1,5 @@
 // ゲームのルール本体。通信や画面には依存しない（ホストのブラウザで動き、Node でテストできる）。
-import { CARD_TYPES, COPIES_PER_TYPE, LOSE_AT } from "./cards.js";
+import { CARD_TYPES, COPIES_PER_TYPE, LOSE_AT } from "./cards.js?v=20261206a";
 
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 6;

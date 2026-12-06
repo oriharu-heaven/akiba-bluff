@@ -1,6 +1,6 @@
 // 画面。サーバーから届いた「自分用の見え方」を描くだけで、ルール判定はしない。
-import { CARD_TYPES, LOSE_AT, GAME_TITLE, typeById } from "./cards.js";
-import { HostSession, GuestSession, makeToken, normalizeCode, peerOptionsFromUrl } from "./net.js";
+import { CARD_TYPES, LOSE_AT, GAME_TITLE, typeById } from "./cards.js?v=20261206a";
+import { HostSession, GuestSession, makeToken, normalizeCode, peerOptionsFromUrl } from "./net.js?v=20261206a";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
