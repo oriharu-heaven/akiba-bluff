@@ -1,0 +1,17 @@
+{
+  "name": "akiba-bluff",
+  "private": true,
+  "version": "0.1.0",
+  "description": "アキバスクールが舞台のオンライン対戦ブラフカードゲーム「アキバ・パス！」",
+  "type": "module",
+  "scripts": {
+    "start": "npx --yes serve -l 8080 .",
+    "test": "node --test tests/game.test.js",
+    "test:net": "node tests/net.e2e.js"
+  },
+  "devDependencies": {
+    "@roamhq/wrtc": "^0.8.0",
+    "peer": "^1.0.2",
+    "peerjs": "1.5.4"
+  }
+}
