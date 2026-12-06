@@ -12,6 +12,7 @@ export const CARD_TYPES = [
   { id: "shimato", name: "しまとー", mark: "しま", color: "#ffe066" },
 ];
 export const COPIES_PER_TYPE = 8;
+export const TYPES_PER_GAME = 6; // 毎回8人のうち6人ぶんのステッカーで遊ぶ（選択肢を少なくする）
 export const LOSE_AT = 4; // 同じ種類がこの枚数そろったら負け
 export const GAME_TITLE = "アキバ・パス！";
 export const typeById = (id) => CARD_TYPES.find((t) => t.id === id);

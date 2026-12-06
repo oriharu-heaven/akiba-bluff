@@ -1,5 +1,5 @@
 // ゲームのルール本体。通信や画面には依存しない（ホストのブラウザで動き、Node でテストできる）。
-import { CARD_TYPES, COPIES_PER_TYPE, LOSE_AT } from "./cards.js?v=20261206a";
+import { CARD_TYPES, COPIES_PER_TYPE, LOSE_AT, TYPES_PER_GAME } from "./cards.js?v=20261206b";
 
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 6;
@@ -58,8 +58,11 @@ export function removePlayer(g, id) {
 export function startGame(g, rand = Math.random) {
   if (g.phase !== "lobby" && g.phase !== "over") fail("すでに対戦中です");
   if (g.players.length < MIN_PLAYERS) fail(`${MIN_PLAYERS}人以上で始められます`);
+  // 使う種類を毎回ランダムに選ぶ（並びは CARD_TYPES の順のまま）
+  const picked = new Set(shuffle(CARD_TYPES.map((t) => t.id), rand).slice(0, TYPES_PER_GAME));
+  g.types = CARD_TYPES.map((t) => t.id).filter((id) => picked.has(id));
   const deck = [];
-  for (const t of CARD_TYPES) for (let i = 0; i < COPIES_PER_TYPE; i++) deck.push(t.id);
+  for (const id of g.types) for (let i = 0; i < COPIES_PER_TYPE; i++) deck.push(id);
   const shuffled = shuffle(deck, rand);
   // 人数で割り切れない分は使わない（全員同じ枚数で始める）
   const each = Math.floor(shuffled.length / g.players.length);
@@ -85,7 +88,7 @@ export function give(g, by, { cardIndex, to, claim }) {
   const target = player(g, to);
   if (!target || to === by) fail("渡す相手を選んでください");
   if (!Number.isInteger(cardIndex) || cardIndex < 0 || cardIndex >= p.hand.length) fail("渡すカードを選んでください");
-  if (!CARD_TYPES.some((t) => t.id === claim)) fail("宣言する種類を選んでください");
+  if (!(g.types || []).includes(claim)) fail("宣言する種類を選んでください");
   const [card] = p.hand.splice(cardIndex, 1);
   g.offer = { card, claim, from: by, to, seen: [by] };
   g.phase = "respond";
@@ -136,7 +139,7 @@ export function pass(g, by, { to, claim }) {
   const target = player(g, to);
   if (!target || to === by) fail("回す相手を選んでください");
   if (o.seen.includes(to)) fail("その人はもうこのカードを見ています");
-  if (!CARD_TYPES.some((t) => t.id === claim)) fail("宣言する種類を選んでください");
+  if (!(g.types || []).includes(claim)) fail("宣言する種類を選んでください");
   o.from = by;
   o.to = to;
   o.claim = claim;
@@ -176,6 +179,7 @@ export function viewFor(g, viewerId) {
   return {
     phase: g.phase,
     me: viewerId,
+    types: (g.types || []).slice(),
     turn: g.turn,
     loser: g.loser,
     loseReason: g.loseReason,

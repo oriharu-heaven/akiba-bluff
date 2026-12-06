@@ -12,8 +12,13 @@
 <body>
   <!-- 1つのブラウザで2人分の画面を並べて、ひとりで対戦を試すためのページ -->
   <div class="wrap">
-    <iframe src="../index.html?v=20261206a" title="プレイヤー1"></iframe>
-    <iframe src="../index.html?v=20261206a" title="プレイヤー2"></iframe>
+    <iframe title="プレイヤー1"></iframe>
+    <iframe title="プレイヤー2"></iframe>
   </div>
+  <script>
+    // ?fakePeer=1 を付けると、通信なしでこのブラウザの中だけで対戦できる（画面確認用）
+    const extra = new URLSearchParams(location.search).has("fakePeer") ? "&fakePeer=1" : "";
+    for (const f of document.querySelectorAll("iframe")) f.src = "../index.html?v=20261206b" + extra;
+  </script>
 </body>
 </html>

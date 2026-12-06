@@ -14,9 +14,6 @@
 html, body { margin: 0; background: var(--bg); color: var(--text); }
 body {
   min-height: 100vh;
-  background-image: radial-gradient(circle at 20% 0%, #2d2350 0, transparent 45%),
-    radial-gradient(circle at 100% 100%, #3a1c3a 0, transparent 40%);
-  background-attachment: fixed;
 }
 button {
   font: inherit; color: var(--text); background: var(--panel2); border: 1px solid #4a4468;
@@ -57,40 +54,38 @@ input {
 .tag.seen { background: #224; color: #9cf; }
 
 /* 対戦画面 */
-.opponents { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 8px; }
-.opp { background: var(--panel); border-radius: 12px; padding: 10px; border: 2px solid transparent; transition: border-color .2s, transform .1s; }
+.opponents { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; justify-content: center; }
+.opp { background: var(--panel); border-radius: 12px; padding: 8px 12px; border: 2px solid transparent; min-width: 120px; transition: border-color .2s, transform .1s; }
 .opp.active { border-color: var(--accent); }
-.opp.receiving { border-color: #7ec8e3; }
 .opp.lost { border-color: var(--accent2); }
 .opp.offline { opacity: .5; }
-.opp.pickable { cursor: pointer; box-shadow: 0 0 0 2px #fff2 inset; }
+.opp.pickable { cursor: pointer; border-color: var(--ok); animation: glow 1.2s infinite; }
 .opp.pickable:hover { transform: translateY(-2px); }
-.opp.picked { border-color: var(--ok); background: #1f3a33; }
-.opp-head { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+@keyframes glow { 50% { border-color: transparent; } }
+.opp-head { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; }
 .opp-name { font-weight: 700; }
 .opp-count { font-size: 12px; color: var(--muted); }
 
 .table-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.table-chips:not(:empty) { margin-top: 6px; }
 .chip { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--c); color: #1b1630; }
-.chip.danger { outline: 2px solid var(--accent2); animation: pulse 1.2s infinite; }
-@keyframes pulse { 50% { outline-color: transparent; } }
+.chip.danger { outline: 2px solid var(--accent2); }
 
-.center { text-align: center; padding: 14px 0; min-height: 230px; }
-.offer-area { min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
-.offer { display: flex; gap: 16px; align-items: center; justify-content: center; }
-.offer-card { display: flex; gap: 8px; align-items: center; }
-.offer-card .card.back { animation: slide .5s ease-out; }
-@keyframes slide { from { transform: translateX(-40px) rotate(-10deg); opacity: 0; } }
+.center { text-align: center; padding: 16px 0; min-height: 220px; }
+.offer-area { min-height: 110px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.offer { display: flex; gap: 14px; align-items: center; justify-content: center; }
+.offer .card { animation: slide .4s ease-out; }
+@keyframes slide { from { transform: translateY(-20px); opacity: 0; } }
 .offer-text { text-align: left; }
-.claim { font-size: 20px; font-weight: 800; color: var(--accent); }
-.peek { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.prompt { margin: 10px 0; font-weight: 700; }
-.actions { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.step { font-size: 13px; color: var(--muted); }
-.step.done { color: var(--ok); }
-.claims { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 620px; }
-.claim-btn { border-color: var(--c); padding: 6px 12px; font-size: 14px; }
-.claim-btn.on { background: var(--c); color: #1b1630; font-weight: 700; }
+.claim { font-size: 22px; font-weight: 800; color: var(--accent); }
+.prompt { margin: 12px 0; font-size: 18px; font-weight: 700; }
+.actions { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.actions .row button { min-width: 110px; font-size: 17px; }
+.claims { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 420px; }
+.claim-btn { background: var(--c); color: #1b1630; border-color: transparent; font-weight: 700; padding: 12px 6px; border-radius: 12px; }
+.claim-btn:hover:not(:disabled) { background: var(--c); filter: brightness(1.1); }
+button.link { background: none; border: none; color: var(--muted); text-decoration: underline; padding: 4px; font-size: 14px; }
+button.link:hover:not(:disabled) { background: none; color: var(--text); }
 .result { font-size: 30px; font-weight: 900; }
 .result.lose { color: var(--accent2); }
 .result.win { color: var(--accent); }
@@ -98,31 +93,24 @@ input {
 .me { background: var(--panel); border-radius: var(--radius); padding: 12px; }
 .me-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
 .me-name { font-weight: 700; }
-.hand { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.hand { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; padding-top: 8px; }
 
 .card {
-  --c: #888; width: 74px; height: 104px; border-radius: 10px; position: relative; user-select: none;
-  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 85%, #fff) 0%, var(--c) 60%);
-  color: #1b1630; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  box-shadow: 0 3px 8px #0007; border: 3px solid #fff; transition: transform .12s;
+  --c: #888; width: 72px; height: 96px; border-radius: 10px; position: relative; user-select: none;
+  background: var(--c); color: #1b1630; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 2px 6px #0006; transition: transform .12s;
 }
-.card .mark { font-size: 34px; font-weight: 900; line-height: 1; }
-.card .mark.wide { font-size: 24px; letter-spacing: -.05em; }
-.card.small .mark.wide { font-size: 15px; }
-.reveal-inner .card .mark.wide { font-size: 38px; }
-.card .cname { font-size: 11px; font-weight: 800; margin-top: 6px; text-align: center; padding: 0 3px; }
-.card .cnote { font-size: 8px; opacity: .75; text-align: center; padding: 0 4px; margin-top: 2px; }
-.card.small { width: 48px; height: 66px; border-width: 2px; }
-.card.small .mark { font-size: 22px; }
-.card.small .cname { font-size: 8px; margin-top: 3px; }
-.card.back {
-  background: repeating-linear-gradient(45deg, #ef476f 0 8px, #d43d63 8px 16px); color: #fff;
+.card .cname { font-size: 14px; font-weight: 800; text-align: center; padding: 0 4px; line-height: 1.2; }
+.card .count {
+  position: absolute; top: -8px; right: -8px; background: var(--text); color: #1b1630; font-size: 12px; font-weight: 800;
+  border-radius: 999px; padding: 2px 7px;
 }
-.back-mark { font-weight: 900; letter-spacing: .1em; font-size: 14px; }
-.back-sub { font-weight: 900; font-size: 12px; color: var(--accent); }
+.card.back { background: #4a4468; color: var(--text); }
+.back-mark { font-weight: 900; font-size: 36px; }
 .card.pickable { cursor: pointer; }
-.card.pickable:hover { transform: translateY(-6px); }
-.card.selected { transform: translateY(-12px); box-shadow: 0 0 0 3px var(--ok), 0 8px 16px #000a; }
+.card.pickable:hover { transform: translateY(-4px); }
+.hand.picking .card { box-shadow: 0 0 0 2px var(--ok); }
+.card.selected { transform: translateY(-10px); box-shadow: 0 0 0 3px var(--ok), 0 8px 16px #000a; }
 
 .log-wrap { margin-top: 14px; background: var(--panel); border-radius: 12px; padding: 10px 14px; }
 .log-wrap summary { cursor: pointer; color: var(--muted); }
@@ -134,9 +122,8 @@ input {
 }
 .reveal { position: fixed; inset: 0; background: #0009; display: flex; align-items: center; justify-content: center; z-index: 20; }
 .reveal-inner { background: var(--panel); padding: 22px 28px; border-radius: 18px; display: flex; flex-direction: column; align-items: center; gap: 12px; animation: pop .25s ease-out; }
-.reveal-inner .card { width: 110px; height: 154px; }
-.reveal-inner .card .mark { font-size: 52px; }
-.reveal-inner .card .cname { font-size: 15px; }
+.reveal-inner .card { width: 110px; height: 146px; }
+.reveal-inner .card .cname { font-size: 20px; }
 .reveal-inner.hit .reveal-result { color: var(--ok); }
 .reveal-inner.miss .reveal-result { color: var(--accent2); }
 .reveal-call { font-weight: 800; font-size: 18px; }
@@ -148,9 +135,8 @@ dialog::backdrop { background: #0009; }
 dialog li { margin: 6px 0; }
 
 @media (max-width: 560px) {
-  .card { width: 58px; height: 82px; }
-  .card .mark { font-size: 26px; }
-  .card .cnote { display: none; }
+  .card { width: 64px; height: 86px; }
+  .card .cname { font-size: 13px; }
   .code { font-size: 34px; }
 }
 

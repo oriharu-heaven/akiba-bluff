@@ -1,6 +1,6 @@
 // オンライン対戦の通信。部屋を作った人のブラウザが「ホスト」になり、ルールの判定を一手に持つ。
 // 参加者は PeerJS（WebRTC）でホストに直接つながる。サーバーは接続の仲介だけ。
-import { createGame, addPlayer, removePlayer, apply, viewFor } from "./game.js?v=20261206a";
+import { createGame, addPlayer, removePlayer, apply, viewFor } from "./game.js?v=20261206b";
 
 export const ROOM_PREFIX = "akibapass-v1-";
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>アキバ・パス！</title>
   <meta name="description" content="アキバスクールのメンバーステッカーを押しつけ合う、オンライン対戦ブラフカードゲーム" />
-  <link rel="stylesheet" href="style.css?v=20261206a" />
+  <link rel="stylesheet" href="style.css?v=20261206b" />
 </head>
 <body>
   <header class="topbar">
@@ -17,7 +17,7 @@
     <!-- ホーム -->
     <section id="screen-home" class="screen">
       <div class="panel hero">
-        <p class="lead">裏向きのステッカーを「これは○○」と言って押しつけ合うブラフゲーム。<br />同じステッカーが <b>4枚</b> たまった人の負け。</p>
+        <p class="lead">裏向きのカードを「これは○○」と言って押しつけ合うゲーム。<br />同じカードが <b>4枚</b> たまったら負け。</p>
         <label class="field">あなたの名前
           <input id="nameInput" maxlength="12" placeholder="例: へぶん" autocomplete="nickname" />
         </label>
@@ -68,7 +68,7 @@
         <div id="hand" class="hand"></div>
       </div>
       <details class="log-wrap">
-        <summary>これまでの流れ</summary>
+        <summary>履歴</summary>
         <ol id="log" class="log"></ol>
       </details>
     </section>
@@ -80,12 +80,12 @@
   <dialog id="rules">
     <h2>あそびかた</h2>
     <ol>
-      <li>カードは8種類のメンバーステッカー。全員に同じ枚数ずつ配ります。</li>
+      <li>カードはメンバー8人のうち、毎回ランダムに選ばれた6人ぶん。全員に同じ枚数ずつ配ります。</li>
       <li>自分の番では、手札から1枚を<b>裏向きのまま</b>だれかに渡し、「これは○○」と種類を宣言します。本当でもうそでもOK。</li>
       <li>受け取った人は、次のどちらかを選びます。
         <ul>
           <li><b>答える:</b> 宣言が「ほんと」か「うそ」かを言います。当たれば渡した人が、外れたら自分が、そのカードを表向きで自分の前に置きます。</li>
-          <li><b>こっそり見て回す:</b> 中身を見てから、まだそのカードを見ていない人に、新しい宣言をつけて回します。まだ見ていない人がいなければ、答えるしかありません。</li>
+          <li><b>中身を見て回す:</b> 中身を見てから、まだそのカードを見ていない人に、新しい宣言をつけて回します。まだ見ていない人がいなければ、答えるしかありません。</li>
         </ul>
       </li>
       <li>カードを引き取った人が、次の番になります。</li>
@@ -95,6 +95,6 @@
   </dialog>
 
   <script src="vendor/peerjs.min.js"></script>
-  <script type="module" src="js/ui.js?v=20261206a"></script>
+  <script type="module" src="js/ui.js?v=20261206b"></script>
 </body>
 </html>

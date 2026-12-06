@@ -72,7 +72,7 @@ while (latest.tH.view.phase !== "over") {
   if (v.phase === "give") {
     const me = latest[v.turn].view.players.find((p) => p.id === v.turn);
     const to = v.players.find((p) => p.id !== v.turn).id;
-    sessions[v.turn].send({ type: "give", cardIndex: 0, to, claim: CARD_TYPES[moves % 8].id });
+    sessions[v.turn].send({ type: "give", cardIndex: 0, to, claim: v.types[moves % v.types.length] });
     void me;
   } else if (v.phase === "respond") {
     const o = v.offer;

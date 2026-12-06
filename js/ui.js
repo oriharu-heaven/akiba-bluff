@@ -1,6 +1,6 @@
 // 画面。サーバーから届いた「自分用の見え方」を描くだけで、ルール判定はしない。
-import { CARD_TYPES, LOSE_AT, GAME_TITLE, typeById } from "./cards.js?v=20261206a";
-import { HostSession, GuestSession, makeToken, normalizeCode, peerOptionsFromUrl } from "./net.js?v=20261206a";
+import { CARD_TYPES, LOSE_AT, GAME_TITLE, typeById } from "./cards.js?v=20261206b";
+import { HostSession, GuestSession, makeToken, normalizeCode, peerOptionsFromUrl } from "./net.js?v=20261206b";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -30,9 +30,13 @@ let lastRevealN = 0;
 let lastPhaseKey = "";
 
 // ---------- 起動 ----------
+const params = new URLSearchParams(location.search);
+// ?fakePeer=1 のときは、同じブラウザの中だけでつながる偽の通信で画面を確かめられる
+const PeerImpl = params.has("fakePeer")
+  ? (await import("../tests/fake-peer.js?v=20261206b")).FakePeer
+  : window.Peer;
 document.title = GAME_TITLE;
 $("nameInput").value = store.name;
-const params = new URLSearchParams(location.search);
 if (params.get("room")) $("codeInput").value = normalizeCode(params.get("room"));
 
 $("rulesBtn").onclick = () => $("rules").showModal();
@@ -43,7 +47,7 @@ $("startBtn").onclick = () => session.send({ type: "start" });
 $("copyLinkBtn").onclick = copyInvite;
 
 function start(mode) {
-  if (typeof window.Peer !== "function") return toast("通信ライブラリを読み込めませんでした。ページを再読み込みしてください");
+  if (typeof PeerImpl !== "function") return toast("通信ライブラリを読み込めませんでした。ページを再読み込みしてください");
   const name = $("nameInput").value.trim();
   if (!name) { $("nameInput").focus(); return toast("名前を入れてください"); }
   store.name = name;
@@ -52,7 +56,7 @@ function start(mode) {
   if (mode === "host") {
     isHost = true;
     const token = makeToken();
-    session = new HostSession(window.Peer, peerOpts, {
+    session = new HostSession(PeerImpl, peerOpts, {
       name, token,
       onReady: (code) => { setBusy(false); history.replaceState(null, "", "?room=" + code + keepPeerParams()); },
       onState: render,
@@ -62,7 +66,7 @@ function start(mode) {
     const code = normalizeCode($("codeInput").value);
     if (!code) { setBusy(false); $("codeInput").focus(); return toast("部屋コードを入れてください"); }
     isHost = false;
-    session = new GuestSession(window.Peer, peerOpts, {
+    session = new GuestSession(PeerImpl, peerOpts, {
       code, name, token: store.token(code),
       onStage: (m) => { $("joinStage").textContent = m === "参加中" ? "" : m; },
       onState: (s) => { setBusy(false); render(s); },
@@ -77,7 +81,7 @@ function start(mode) {
 
 function keepPeerParams() {
   const out = new URLSearchParams();
-  for (const k of ["peerHost", "peerPort", "peerPath", "peerSecure"]) if (params.get(k)) out.set(k, params.get(k));
+  for (const k of ["peerHost", "peerPort", "peerPath", "peerSecure", "fakePeer"]) if (params.get(k)) out.set(k, params.get(k));
   const s = out.toString();
   return s ? "&" + s : "";
 }
@@ -140,51 +144,58 @@ function renderLobby(v) {
 }
 
 const nameOf = (v, id) => (v.players.find((p) => p.id === id) || { name: "?" }).name;
+const typesOf = (v) => (v.types && v.types.length ? v.types.map(typeById) : CARD_TYPES);
 
-function cardEl(typeId, { small = false, back = false, selected = false } = {}) {
+function cardEl(typeId, { small = false, back = false, selected = false, count = 0 } = {}) {
   const c = el("div", "card" + (small ? " small" : "") + (back ? " back" : "") + (selected ? " selected" : ""));
   if (back) {
-    c.append(el("div", "back-mark", "AKIBA"), el("div", "back-sub", "PASS!"));
+    c.append(el("div", "back-mark", "?"));
     return c;
   }
   const t = typeById(typeId);
   c.style.setProperty("--c", t.color);
-  c.append(el("div", "mark" + (t.mark.length > 1 ? " wide" : ""), t.mark), el("div", "cname", t.name));
-  if (!small) c.append(el("div", "cnote", "AKIBA SCHOOL"));
+  c.append(el("div", "cname", t.name));
+  if (count > 1) c.append(el("div", "count", "×" + count));
   return c;
 }
 
-function tableChips(table) {
+// 前に置かれたカード。何もなければ何も出さない
+function tableChips(v, table) {
   const wrap = el("div", "table-chips");
-  for (const t of CARD_TYPES) {
+  for (const t of typesOf(v)) {
     const n = table[t.id] || 0;
     if (!n) continue;
-    const chip = el("span", "chip" + (n >= LOSE_AT - 1 ? " danger" : ""), `${t.mark}×${n}`);
-    chip.title = `${t.name} ${n}枚`;
+    const chip = el("span", "chip" + (n >= LOSE_AT - 1 ? " danger" : ""), `${t.name} ${n}`);
     chip.style.setProperty("--c", t.color);
     wrap.append(chip);
   }
-  if (!wrap.childElementCount) wrap.append(el("span", "muted small", "まだなし"));
   return wrap;
+}
+
+// いま選べる相手。1人しかいなければ自動で選ぶ
+function targetChoices(v) {
+  if (v.phase === "give" && v.turn === v.me) return v.players.filter((p) => p.id !== v.me).map((p) => p.id);
+  if (v.phase === "pass" && v.offer && v.offer.to === v.me)
+    return v.players.filter((p) => p.id !== v.me && !v.offer.seen.includes(p.id)).map((p) => p.id);
+  return null;
 }
 
 function renderOpponents(v) {
   const box = $("opponents");
-  const selectable = targetChoices(v);
+  const choices = targetChoices(v);
+  const picking = choices && choices.length > 1 && draft.to == null &&
+    (v.phase === "pass" || draft.cardIndex != null);
   box.replaceChildren(...v.players.filter((p) => p.id !== v.me).map((p) => {
     const d = el("div", "opp");
-    if (p.id === v.turn && v.phase === "give") d.classList.add("active");
-    if (v.offer && v.offer.to === p.id) d.classList.add("receiving");
+    const busy = (v.phase === "give" && v.turn === p.id) || (v.offer && v.offer.to === p.id);
+    if (busy) d.classList.add("active");
     if (v.phase === "over" && v.loser === p.id) d.classList.add("lost");
     if (!p.online) d.classList.add("offline");
     const head = el("div", "opp-head");
-    head.append(el("span", "opp-name", p.name), el("span", "opp-count", `手札 ${p.handCount}`));
-    if (!p.online) head.append(el("span", "tag", "切断中"));
-    if (v.offer && v.offer.seen.includes(p.id)) head.append(el("span", "tag seen", "見た"));
-    d.append(head, tableChips(p.table));
-    if (selectable && selectable.includes(p.id)) {
+    head.append(el("span", "opp-name", p.name), el("span", "opp-count", p.online ? `${p.handCount}枚` : "切断中"));
+    d.append(head, tableChips(v, p.table));
+    if (picking && choices.includes(p.id)) {
       d.classList.add("pickable");
-      if (draft.to === p.id) d.classList.add("picked");
       d.onclick = () => { draft.to = p.id; render(state); };
     }
     return d;
@@ -194,132 +205,120 @@ function renderOpponents(v) {
 function renderOffer(v) {
   const area = $("offerArea");
   area.replaceChildren();
-  if (!v.offer) {
-    if (v.phase === "over") {
-      const lost = v.loser === v.me;
-      area.append(el("div", "result " + (lost ? "lose" : "win"), lost ? "あなたの負け…" : `${nameOf(v, v.loser)} の負け！`));
-      area.append(el("div", "muted", v.loseReason));
-    }
+  if (v.phase === "over") {
+    const lost = v.loser === v.me;
+    area.append(el("div", "result " + (lost ? "lose" : "win"), lost ? "あなたの負け" : `${nameOf(v, v.loser)} の負け！`));
+    area.append(el("div", "muted small", v.loseReason));
     return;
   }
+  if (!v.offer) return;
   const o = v.offer;
   const fig = el("div", "offer");
-  const flying = el("div", "offer-card");
-  flying.append(cardEl(null, { back: true }));
-  if (o.card) {
-    const peek = el("div", "peek");
-    peek.append(el("span", "muted small", "中身"), cardEl(o.card, { small: true }));
-    flying.append(peek);
-  }
+  fig.append(o.card ? cardEl(o.card) : cardEl(null, { back: true }));
   const txt = el("div", "offer-text");
-  txt.append(
-    el("div", "", `${nameOf(v, o.from)} → ${nameOf(v, o.to)}`),
-    el("div", "claim", `「これは ${typeById(o.claim).name}」`)
-  );
-  fig.append(flying, txt);
+  const who = o.to === v.me ? `${nameOf(v, o.from)} から` : `${nameOf(v, o.from)} → ${nameOf(v, o.to)}`;
+  txt.append(el("div", "muted small", who), el("div", "claim", `「${typeById(o.claim).name}」`));
+  fig.append(txt);
   area.append(fig);
 }
 
-function targetChoices(v) {
-  if (v.phase === "give" && v.turn === v.me) return v.players.filter((p) => p.id !== v.me).map((p) => p.id);
-  if (v.phase === "pass" && v.offer && v.offer.to === v.me)
-    return v.players.filter((p) => p.id !== v.me && !v.offer.seen.includes(p.id)).map((p) => p.id);
-  return null;
-}
-
-function claimPicker() {
+function claimButtons(v, onPick) {
   const box = el("div", "claims");
-  for (const t of CARD_TYPES) {
-    const b = el("button", "claim-btn" + (draft.claim === t.id ? " on" : ""), t.name);
+  for (const t of typesOf(v)) {
+    const b = el("button", "claim-btn", t.name);
     b.style.setProperty("--c", t.color);
-    b.onclick = () => { draft.claim = t.id; render(state); };
+    b.onclick = () => onPick(t.id);
     box.append(b);
   }
   return box;
+}
+
+function resetBtn(label = "選び直す") {
+  const b = el("button", "link", label);
+  b.onclick = () => { draft = { cardIndex: null, to: null, claim: null }; render(state); };
+  return b;
 }
 
 function renderPromptAndActions(v) {
   const p = $("prompt");
   const a = $("actions");
   a.replaceChildren();
+  p.textContent = "";
+
   if (v.phase === "over") {
-    p.textContent = "";
     if (isHost) {
-      const again = el("button", "primary", "もう一度あそぶ");
+      const again = el("button", "primary", "もう一度");
       again.onclick = () => session.send({ type: "start" });
       a.append(again);
     } else {
-      a.append(el("p", "muted", "部屋をつくった人が次のゲームを始めるのを待っています"));
+      p.textContent = "次のゲームを待っています";
     }
     return;
   }
 
+  const o = v.offer;
+  const choices = targetChoices(v);
+  if (choices && choices.length === 1) draft.to = choices[0];
+
   if (v.phase === "give") {
-    if (v.turn !== v.me) { p.textContent = `${nameOf(v, v.turn)} がカードを選んでいます…`; return; }
-    p.textContent = "あなたの番。① 手札から1枚 ② 渡す相手 ③ 宣言 を選んでください";
-    a.append(stepLine(draft.cardIndex != null, "カード"), stepLine(draft.to != null, "相手（上の名前をタップ）"));
-    a.append(claimPicker());
-    const go = el("button", "primary", "裏向きで渡す");
-    go.disabled = draft.cardIndex == null || draft.to == null || draft.claim == null;
-    go.onclick = () => session.send({ type: "give", cardIndex: draft.cardIndex, to: draft.to, claim: draft.claim });
-    a.append(go);
+    if (v.turn !== v.me) { p.textContent = `${nameOf(v, v.turn)} の番`; return; }
+    if (draft.cardIndex == null) { p.textContent = "渡すカードを選ぶ"; return; }
+    if (draft.to == null) { p.textContent = "だれに渡す？"; a.append(resetBtn()); return; }
+    p.textContent = `${nameOf(v, draft.to)} に、なんて言って渡す？`;
+    a.append(claimButtons(v, (claim) =>
+      session.send({ type: "give", cardIndex: draft.cardIndex, to: draft.to, claim })));
+    a.append(resetBtn());
     return;
   }
 
-  const o = v.offer;
   if (v.phase === "respond") {
-    if (o.to !== v.me) { p.textContent = `${nameOf(v, o.to)} が考えています…`; return; }
-    p.textContent = `${nameOf(v, o.from)} はこれを「${typeById(o.claim).name}」だと言っています。どうする？`;
+    if (o.to !== v.me) { p.textContent = `${nameOf(v, o.to)} が考え中`; return; }
+    p.textContent = "ほんと？ うそ？";
+    const row = el("div", "row");
     const yes = el("button", "primary", "ほんと");
     yes.onclick = () => session.send({ type: "judge", call: "true" });
     const no = el("button", "primary alt", "うそ");
     no.onclick = () => session.send({ type: "judge", call: "false" });
-    const row = el("div", "row");
     row.append(yes, no);
     a.append(row);
     if (o.canPass) {
-      const pk = el("button", "", "こっそり見て回す");
+      const pk = el("button", "link", "答えずに中身を見て回す");
       pk.onclick = () => session.send({ type: "peek" });
       a.append(pk);
-    } else {
-      a.append(el("p", "muted small", "全員がもう見たので、答えるしかありません"));
     }
     return;
   }
 
   if (v.phase === "pass") {
-    if (o.to !== v.me) { p.textContent = `${nameOf(v, o.to)} がこっそり中身を見ています…`; return; }
-    p.textContent = `中身は「${typeById(o.card).name}」。まだ見ていない人に回しましょう`;
-    a.append(stepLine(draft.to != null, "相手（上の名前をタップ）"));
-    a.append(claimPicker());
-    const go = el("button", "primary", "回す");
-    go.disabled = draft.to == null || draft.claim == null;
-    go.onclick = () => session.send({ type: "pass", to: draft.to, claim: draft.claim });
-    a.append(go);
+    if (o.to !== v.me) { p.textContent = `${nameOf(v, o.to)} が中身を見ています`; return; }
+    if (draft.to == null) { p.textContent = "だれに回す？"; return; }
+    p.textContent = `${nameOf(v, draft.to)} に、なんて言って回す？`;
+    a.append(claimButtons(v, (claim) => session.send({ type: "pass", to: draft.to, claim })));
+    if (choices.length > 1) a.append(resetBtn("相手を選び直す"));
   }
-}
-
-function stepLine(done, label) {
-  return el("div", "step" + (done ? " done" : ""), (done ? "✓ " : "・") + label);
 }
 
 function renderMe(v) {
   const me = v.players.find((x) => x.id === v.me);
-  $("meName").textContent = me.name + "（あなた）" + (v.phase === "over" && v.loser === me.id ? " 負け" : "");
-  $("meTable").replaceWith(Object.assign(tableChips(me.table), { id: "meTable" }));
+  $("meName").textContent = "あなた";
+  $("meTable").replaceWith(Object.assign(tableChips(v, me.table), { id: "meTable" }));
   const canPick = v.phase === "give" && v.turn === v.me;
-  // 同じ種類をまとめて並べる
-  const order = (me.hand || []).map((t, i) => ({ t, i })).sort((x, y) =>
-    CARD_TYPES.findIndex((c) => c.id === x.t) - CARD_TYPES.findIndex((c) => c.id === y.t));
-  $("hand").replaceChildren(...order.map(({ t, i }) => {
-    const c = cardEl(t, { selected: draft.cardIndex === i });
+  $("hand").classList.toggle("picking", canPick && draft.cardIndex == null);
+  // 同じ種類は1枚にまとめて「×枚数」で見せる
+  const hand = me.hand || [];
+  const stacks = typesOf(v)
+    .map((t) => ({ t: t.id, idx: hand.map((c, i) => (c === t.id ? i : -1)).filter((i) => i >= 0) }))
+    .filter((s) => s.idx.length);
+  const selectedType = draft.cardIndex != null ? hand[draft.cardIndex] : null;
+  $("hand").replaceChildren(...stacks.map((s) => {
+    const c = cardEl(s.t, { count: s.idx.length, selected: canPick && selectedType === s.t });
     if (canPick) {
       c.classList.add("pickable");
-      c.onclick = () => { draft.cardIndex = i; render(state); };
+      c.onclick = () => { draft.cardIndex = s.idx[0]; draft.to = null; render(state); };
     }
     return c;
   }));
-  if (!order.length) $("hand").append(el("p", "muted", "手札はありません"));
+  if (!stacks.length) $("hand").append(el("p", "muted", "手札はありません"));
 }
 
 function renderLog(v) {
@@ -334,7 +333,7 @@ function showReveal(v) {
   inner.append(
     el("div", "reveal-call", `${nameOf(v, r.to)}「${r.call === "true" ? "ほんと" : "うそ"}！」`),
     cardEl(r.card),
-    el("div", "reveal-result", (r.correct ? "見破った！ " : "はずれ！ ") + `${nameOf(v, r.taker)} が引き取り`)
+    el("div", "reveal-result", (r.correct ? "当たり！ " : "はずれ！ ") + `${nameOf(v, r.taker)} が引き取り`)
   );
   box.append(inner);
   box.classList.remove("hidden");
